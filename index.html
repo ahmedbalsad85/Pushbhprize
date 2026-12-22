@@ -1,1577 +1,476 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="light">
+<html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>بوشبه برايز - باحث ومستعرض الملفات</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بوشبه برايز — Pushbahprize</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #161822;
+      --muted: #646a7d;
+      --primary: #5b3df5;
+      --primary-hover: #492be0;
+      --border: #e3e6f0;
+      --chip: #eef0f8;
+      --danger: #b42318;
+    }
 
-    <!-- وسوم PWA للتثبيت على الهواتف الذكية (Android & iOS) والكمبيوتر -->
-    <meta name="theme-color" content="#4f46e5">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="بوشبه برايز">
-    <meta name="description" content="تطبيق بوشبه برايز للبحث داخل الملفات المحلية وقراءتها واستعراضها مع ذاكرة سجلات البحث">
-    <link rel="manifest" id="pwa-manifest">
-    <link rel="apple-touch-icon" id="apple-touch-icon">
+    body.dark {
+      --bg: #0f1118;
+      --card: #181c28;
+      --text: #f3f5fb;
+      --muted: #9aa2b8;
+      --primary: #7459ff;
+      --primary-hover: #6042f5;
+      --border: #2a3042;
+      --chip: #22283a;
+      --danger: #f97066;
+    }
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Google Fonts: Cairo & Fira Code -->
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-    <!-- مكتبات استخراج النصوص العميق عبر CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      touch-action: manipulation;
+    }
 
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Cairo', 'sans-serif'],
-                        mono: ['Fira Code', 'monospace'],
-                    },
-                    colors: {
-                        primary: {
-                            50: '#eef2ff',
-                            100: '#e0e7ff',
-                            500: '#6366f1',
-                            600: '#4f46e5',
-                            700: '#4338ca',
-                        }
-                    }
-                }
-            }
-        }
-        if (window.pdfjsLib) {
-            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        }
-    </script>
+    .topbar {
+      background: #14161c;
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+    }
 
-    <style>
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+    .container {
+      max-width: 820px;
+      margin: 14px auto 40px;
+      padding: 0 12px;
+      display: grid;
+      gap: 14px;
+    }
 
-        mark.search-hl {
-            background-color: #fde047;
-            color: #0f172a;
-            padding: 0.06rem 0.25rem;
-            border-radius: 0.25rem;
-            font-weight: 700;
-            transition: all 0.2s ease;
-        }
-        .dark mark.search-hl {
-            background-color: #eab308;
-            color: #020617;
-        }
-        mark.search-hl.active-hl {
-            background-color: #f97316 !important;
-            color: #ffffff !important;
-            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.35);
-        }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      position: relative;
+      z-index: 1;
+    }
 
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
 
-        .drag-active {
-            border-color: #6366f1 !important;
-            background-color: rgba(99, 102, 241, 0.08) !important;
-            transform: scale(1.01);
-        }
-    </style>
+    .title {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .icon-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--chip);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 600;
+      pointer-events: auto;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      min-width: 0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .toggle-btn.active,
+    .filter-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .history-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--muted);
+    }
+
+    .result-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+      background: var(--bg);
+    }
+
+    .result-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .error-banner {
+      display: none;
+      background: rgba(180, 35, 24, 0.12);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+    }
+
+    @media (max-width: 560px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col">
+<body>
+  <div class="topbar">
+    <span>Pushbahprize</span>
+    <span id="statusBadge">جاهز</span>
+  </div>
 
-    <!-- الشريط العلوي -->
-    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
-                    <i class="fa-solid fa-magnifying-glass-chart text-lg"></i>
-                </div>
-                <div>
-                    <h1 class="font-extrabold text-base sm:text-lg leading-tight text-slate-900 dark:text-white">بوشبه برايز</h1>
-                    <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">فهرسة محلية • ذاكرة سجلات البحث</p>
-                </div>
-            </div>
+  <main class="container">
+    <div id="errorBanner" class="error-banner"></div>
 
-            <div class="flex items-center gap-2">
-                <!-- شارة التشغيل كتطبيق مستقل -->
-                <span id="standaloneBadge" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold">
-                    <i class="fa-solid fa-circle-check text-emerald-500"></i>
-                    <span class="hidden md:inline">مثبت ويعمل كتطبيق</span>
-                </span>
-
-                <!-- زر تثبيت التطبيق -->
-                <button id="installAppBtn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition-all" title="تثبيت التطبيق على الهاتف أو الكمبيوتر">
-                    <i class="fa-solid fa-download"></i>
-                    <span class="hidden sm:inline">تثبيت التطبيق</span>
-                </button>
-
-                <button id="exportResultsBtn" class="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition-colors" title="تصدير نتائج البحث">
-                    <i class="fa-solid fa-file-export text-indigo-500"></i> تصدير النتائج
-                </button>
-                <button id="themeToggle" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-amber-400 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" title="تبديل المظهر">
-                    <i class="fa-solid fa-moon dark:hidden"></i>
-                    <i class="fa-solid fa-sun hidden dark:block"></i>
-                </button>
-            </div>
+    <section class="card">
+      <div class="header-row">
+        <div>
+          <h1 class="title">بوشبه برايز</h1>
+          <p class="subtitle">فهرسة محلية • ذاكرة سجلات البحث</p>
         </div>
-    </header>
-
-    <!-- المحتوى الرئيسي -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
-
-        <!-- منطقة السحب والإفلات والفهرسة -->
-        <section id="dropZone" class="bg-white dark:bg-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-3xl p-5 sm:p-6 transition-all shadow-sm">
-            <div class="flex flex-col lg:flex-row items-center justify-between gap-5">
-                <div class="flex items-center gap-4 text-center sm:text-right flex-col sm:flex-row">
-                    <div class="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-2xl shrink-0">
-                        <i class="fa-solid fa-cloud-arrow-up"></i>
-                    </div>
-                    <div>
-                        <h2 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white">اسحب الملفات هنا أو اختر من جهازك</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                            يدعم <span class="font-bold text-rose-500">PDF</span>، <span class="font-bold text-blue-500">Word</span>، <span class="font-bold text-emerald-500">Excel/CSV</span>، <span class="font-bold text-amber-500">JSON/Code</span>، النصوص، ومعاينة <span class="font-bold text-purple-500">الصور</span>.
-                        </p>
-                    </div>
-                </div>
-
-                <!-- أزرار الرفع -->
-                <div class="flex flex-wrap items-center justify-center gap-2.5 w-full lg:w-auto">
-                    <label class="cursor-pointer flex-1 sm:flex-none px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-sm flex items-center justify-center gap-2 transition-colors">
-                        <input type="file" id="folderInput" webkitdirectory directory multiple class="hidden">
-                        <i class="fa-solid fa-folder-open text-indigo-500"></i> مجلد كامل
-                    </label>
-                    <label class="cursor-pointer flex-1 sm:flex-none px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-sm flex items-center justify-center gap-2 transition-colors">
-                        <input type="file" id="filesInput" multiple accept=".pdf,.docx,.xlsx,.xls,.csv,.txt,.md,.json,.js,.py,.html,.css,.xml,.log,.sql,image/*" class="hidden">
-                        <i class="fa-solid fa-file-circle-plus text-emerald-500"></i> اختيار ملفات
-                    </label>
-                    <button id="loadDemoBtn" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/25 transition-all">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i> تحميل ملفات تجريبية
-                    </button>
-                </div>
-            </div>
-
-            <!-- شريط تقدم الفهرسة -->
-            <div id="indexingProgressWrap" class="hidden mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
-                <div class="flex items-center justify-between text-xs font-bold mb-2">
-                    <span id="indexingStatusText" class="text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
-                        <i class="fa-solid fa-spinner fa-spin"></i> جاري استخراج النصوص...
-                    </span>
-                    <span id="indexingPercent" class="text-slate-600 dark:text-slate-300">0%</span>
-                </div>
-                <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                    <div id="indexingBar" class="h-full bg-gradient-to-l from-indigo-500 to-violet-500 rounded-full transition-all duration-300" style="width: 0%"></div>
-                </div>
-            </div>
-        </section>
-
-        <!-- محرك البحث العميق والخيارات المتقدمة + ذاكرة سجلات البحث -->
-        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-            <!-- شريط البحث مع زر البحث الصريح -->
-            <div class="relative flex items-center gap-2">
-                <div class="relative flex-1 flex items-center">
-                    <i class="fa-solid fa-magnifying-glass absolute right-4 text-slate-400 text-base"></i>
-                    <input type="text" id="searchInput" autocomplete="off" placeholder="ابحث بعمق داخل أسماء الملفات ومحتواها... (اضغط Enter للحفظ في الذاكرة)"
-                        class="w-full pr-11 pl-20 py-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm sm:text-base transition-all">
-                    <div class="absolute left-2.5 flex items-center gap-1">
-                        <button id="clearSearchBtn" class="hidden w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center justify-center" title="مسح النص">
-                            <i class="fa-solid fa-xmark text-lg"></i>
-                        </button>
-                        <button id="toggleAdvancedBtn" class="w-8 h-8 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 hover:text-indigo-600 text-xs font-bold flex items-center justify-center transition-colors" title="خيارات البحث المتقدمة">
-                            <i class="fa-solid fa-sliders"></i>
-                        </button>
-                    </div>
-                </div>
-                <button id="searchActionBtn" class="px-5 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-500/20 flex items-center gap-2 shrink-0 transition-all">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <span class="hidden sm:inline">بحث</span>
-                </button>
-            </div>
-
-            <!-- خيارات البحث المتقدمة -->
-            <div id="advancedOptions" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-1">
-                <button data-opt="scope" id="optScope" class="opt-btn px-3 py-2 rounded-xl text-xs font-bold border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 flex items-center justify-center gap-1.5 transition-all">
-                    <i class="fa-solid fa-globe"></i> <span>الكل (الاسم + المحتوى)</span>
-                </button>
-                <button data-opt="exact" id="optExact" class="opt-btn px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-all">
-                    <i class="fa-solid fa-quote-right"></i> <span>مطابقة دقيقة</span>
-                </button>
-                <button data-opt="case" id="optCase" class="opt-btn px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-all">
-                    <span class="font-mono">Aa</span> <span>حساس للأحرف</span>
-                </button>
-                <button data-opt="regex" id="optRegex" class="opt-btn px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-all">
-                    <span class="font-mono">.*</span> <span>Regex</span>
-                </button>
-            </div>
-
-            <!-- فلاتر أنواع الملفات -->
-            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1" id="filterChips">
-                <button data-filter="all" class="filter-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow-sm transition-all">
-                    <i class="fa-solid fa-layer-group ml-1"></i> الكل <span class="count opacity-80 mr-1">(0)</span>
-                </button>
-                <button data-filter="doc" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
-                    <i class="fa-solid fa-file-pdf text-rose-500 ml-1"></i> مستندات <span class="count opacity-80 mr-1">(0)</span>
-                </button>
-                <button data-filter="sheet" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
-                    <i class="fa-solid fa-file-csv text-emerald-500 ml-1"></i> جداول <span class="count opacity-80 mr-1">(0)</span>
-                </button>
-                <button data-filter="text" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
-                    <i class="fa-solid fa-file-lines text-blue-500 ml-1"></i> نصوص <span class="count opacity-80 mr-1">(0)</span>
-                </button>
-                <button data-filter="code" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
-                    <i class="fa-solid fa-code text-amber-500 ml-1"></i> برمجة/JSON <span class="count opacity-80 mr-1">(0)</span>
-                </button>
-                <button data-filter="image" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
-                    <i class="fa-solid fa-image text-purple-500 ml-1"></i> صور <span class="count opacity-80 mr-1">(0)</span>
-                </button>
-            </div>
-
-            <!-- ذاكرة تخزين سجلات البحث (Search History Memory Panel) -->
-            <div id="searchHistoryPanel" class="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <div class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs">
-                            <i class="fa-solid fa-clock-rotate-left"></i>
-                        </div>
-                        <h3 class="font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-200">ذاكرة سجلات البحث</h3>
-                        <span id="historyCountBadge" class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold">0</span>
-                    </div>
-
-                    <div class="flex items-center gap-2">
-                        <!-- تصفية السجلات (الكل / المثبتة) -->
-                        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px] font-bold">
-                            <button id="historyFilterAll" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition-all">الكل</button>
-                            <button id="historyFilterPinned" class="px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-all">
-                                <i class="fa-solid fa-thumbtack ml-1 text-[10px]"></i> المثبتة
-                            </button>
-                        </div>
-                        <button id="clearAllHistoryBtn" class="hidden px-2.5 py-1 rounded-xl text-[11px] font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-1 transition-colors" title="مسح جميع السجلات">
-                            <i class="fa-solid fa-trash-can"></i> مسح الكل
-                        </button>
-                    </div>
-                </div>
-
-                <!-- قائمة السجلات -->
-                <div id="historyListContainer" class="flex flex-wrap gap-2">
-                    <!-- يتم حقن سجلات البحث هنا ديناميكياً -->
-                </div>
-            </div>
-        </section>
-
-        <!-- شريط الإحصائيات الفورية -->
-        <section id="statsBar" class="hidden flex-wrap items-center justify-between gap-3 bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 rounded-2xl px-4 py-3">
-            <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-indigo-900 dark:text-indigo-200">
-                <i class="fa-solid fa-chart-simple text-indigo-500"></i>
-                <span id="statsSummaryText">تمت فهرسة 0 ملف</span>
-            </div>
-            <div class="flex items-center gap-3">
-                <span class="text-xs text-indigo-700 dark:text-indigo-300" id="totalWordsStat">0 كلمة مفهرسة</span>
-                <button id="clearAllBtn" class="text-xs font-bold text-rose-500 hover:text-rose-600 flex items-center gap-1">
-                    <i class="fa-solid fa-trash-can"></i> مسح الملفات
-                </button>
-            </div>
-        </section>
-
-        <!-- رسالة خطأ Regex -->
-        <div id="regexError" class="hidden bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-2xl p-3 text-xs sm:text-sm font-bold flex items-center gap-2">
-            <i class="fa-solid fa-triangle-exclamation"></i> تعبير Regex غير صحيح، يرجى التأكد من الصيغة.
+        <div class="icon-actions">
+          <button type="button" id="themeBtn" aria-label="تبديل الوضع">🌙</button>
+          <button type="button" id="uploadBtn" class="btn-primary">رفع ملفات</button>
+          <input type="file" id="fileInput" multiple accept=".txt,.json,.html,.csv,.md,.js" hidden />
         </div>
+      </div>
 
-        <!-- حالة عدم وجود ملفات -->
-        <div id="emptyState" class="bg-white dark:bg-slate-900 rounded-3xl p-10 sm:p-14 text-center border border-slate-200 dark:border-slate-800">
-            <div class="w-20 h-20 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center text-3xl mb-4">
-                <i class="fa-solid fa-file-magnifying-glass"></i>
-            </div>
-            <h3 class="text-lg sm:text-xl font-bold mb-2">ابدأ البحث في بوشبه برايز</h3>
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-6">
-                ارفع ملفاتك المحلية أو اضغط على الزر أدناه لتحميل ملفات تجريبية عربية وإنجليزية متنوعة (TXT, JSON, HTML, CSV, MD, JS).
-            </p>
-            <button onclick="document.getElementById('loadDemoBtn').click()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 transition-all">
-                <i class="fa-solid fa-wand-magic-sparkles ml-1.5"></i> تحميل ملفات تجريبية
-            </button>
+      <div class="search-row">
+        <button type="button" id="searchBtn" class="btn-primary">بحث</button>
+        <input type="search" id="searchInput" class="search-input" placeholder="ابحث في الأسماء والمحتوى (مثال: 21810)..." />
+      </div>
+
+      <div class="grid-2">
+        <select id="scopeSelect" class="search-input">
+          <option value="all">الكل (الاسم + المحتوى)</option>
+          <option value="name">الاسم فقط</option>
+          <option value="content">المحتوى فقط</option>
+        </select>
+        <button type="button" id="exactBtn" class="toggle-btn">مطابقة دقيقة</button>
+        <button type="button" id="caseBtn" class="toggle-btn">حساس للأحرف</button>
+        <button type="button" id="regexBtn" class="toggle-btn">Regex *.</button>
+      </div>
+
+      <div class="grid-3">
+        <button type="button" id="filterAll" class="filter-btn active" data-type="all">الكل (0)</button>
+        <button type="button" id="filterDocs" class="filter-btn" data-type="docs">مستندات (0)</button>
+        <button type="button" id="filterSheets" class="filter-btn" data-type="sheets">جداول (0)</button>
+      </div>
+
+      <div class="history-bar">
+        <div>
+          <span>ذاكرة سجلات البحث: </span>
+          <strong id="historyCount">0</strong>
         </div>
-
-        <!-- شبكة عرض النتائج والملفات -->
-        <section id="resultsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></section>
-
-    </main>
-
-    <!-- عارض الملفات المدمج (Viewer Modal) -->
-    <div id="viewerModal" class="fixed inset-0 z-50 hidden">
-        <div id="viewerBackdrop" class="absolute inset-0 bg-slate-950/65 backdrop-blur-sm"></div>
-        <div class="absolute inset-0 sm:inset-4 lg:inset-8 bg-white dark:bg-slate-900 sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
-
-            <!-- ترويسة العارض -->
-            <div class="px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-3 min-w-0 flex-1">
-                    <div id="viewerIcon" class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-file"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h3 id="viewerTitle" class="font-bold text-sm sm:text-base truncate">اسم الملف</h3>
-                        <p id="viewerMeta" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">تفاصيل الملف</p>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-1.5">
-                    <button id="viewerCopyBtn" class="px-3 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 text-xs font-bold flex items-center gap-1.5" title="نسخ النص الكامل">
-                        <i class="fa-regular fa-copy"></i> <span class="hidden sm:inline">نسخ</span>
-                    </button>
-                    <button id="viewerDownloadBtn" class="px-3 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200 text-xs font-bold flex items-center gap-1.5" title="تحميل الملف الأصلي">
-                        <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">تحميل</span>
-                    </button>
-                    <button id="closeViewerBtn" class="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 hover:bg-rose-200 flex items-center justify-center">
-                        <i class="fa-solid fa-xmark text-lg"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- شريط التنقل بين التطابقات داخل العارض -->
-            <div id="viewerNavBar" class="hidden px-4 sm:px-6 py-2.5 bg-indigo-50 dark:bg-indigo-950/50 border-b border-indigo-100 dark:border-indigo-900/50 items-center justify-between gap-3">
-                <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-indigo-900 dark:text-indigo-200">
-                    <i class="fa-solid fa-bullseye text-indigo-500"></i>
-                    <span id="viewerMatchCounter">0 من 0</span>
-                </div>
-                <div class="flex items-center gap-1.5">
-                    <button id="prevMatchBtn" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-xs font-bold flex items-center gap-1 shadow-sm">
-                        <i class="fa-solid fa-chevron-up"></i> السابقة
-                    </button>
-                    <button id="nextMatchBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm">
-                        التالية <i class="fa-solid fa-chevron-down"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- محتوى الملف داخل العارض -->
-            <div id="viewerContent" class="flex-1 overflow-auto p-4 sm:p-6 bg-white dark:bg-slate-950 space-y-4">
-                <!-- يتم حقن المحتوى (أرقام الأسطر / جداول CSV / JSON منسق / معاينة الصور) هنا -->
-            </div>
+        <div class="icon-actions">
+          <button type="button" id="historyAllBtn" class="toggle-btn active">الكل</button>
+          <button type="button" id="historyPinnedBtn" class="toggle-btn">المثبتة</button>
         </div>
-    </div>
+      </div>
+    </section>
 
-    <!-- رسالة تأكيد مخصصة (بديل confirm) -->
-    <div id="confirmModal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4">
-        <div class="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"></div>
-        <div class="relative bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-sm w-full border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 text-center">
-            <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/30 text-rose-500 mx-auto flex items-center justify-center text-xl">
-                <i class="fa-solid fa-trash-can"></i>
-            </div>
-            <div>
-                <h4 class="font-bold text-base text-slate-900 dark:text-white" id="confirmTitle">تأكيد الحذف</h4>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="confirmMessage">هل أنت متأكد من مسح جميع سجلات البحث المحفوظة؟</p>
-            </div>
-            <div class="flex items-center gap-2">
-                <button id="confirmCancelBtn" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs hover:bg-slate-200 dark:hover:bg-slate-700">إلغاء</button>
-                <button id="confirmOkBtn" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs">نعم، مسح الكل</button>
-            </div>
-        </div>
-    </div>
+    <section class="card" id="resultsCard">
+      <div class="empty-state" id="emptyState">
+        <h3>ابدأ البحث في بوشبه برايز</h3>
+        <p>ارفع ملفاتك المحلية أو اضغط على الزر أدناه لتحميل ملفات تجريبية (TXT, JSON, HTML, CSV, MD, JS).</p>
+        <button type="button" id="demoBtn" class="btn-primary">✨ تحميل ملفات تجريبية</button>
+      </div>
+      <div id="resultsList"></div>
+    </section>
+  </main>
 
-    <!-- رسالة إشعار (Toast) -->
-    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-5 py-3 rounded-2xl shadow-xl font-bold text-xs sm:text-sm items-center gap-2">
-        <i class="fa-solid fa-circle-check text-emerald-400 dark:text-emerald-600"></i>
-        <span id="toastMsg">تمت العملية بنجاح</span>
-    </div>
+  <script>
+    (function () {
+      const errorBanner = document.getElementById("errorBanner");
+      const statusBadge = document.getElementById("statusBadge");
 
-    <!-- نافذة دليل التثبيت على الهاتف والكمبيوتر (Install Guide Modal) -->
-    <div id="installGuideModal" class="fixed inset-0 z-[75] hidden items-center justify-center p-4">
-        <div id="installGuideBackdrop" class="absolute inset-0 bg-slate-950/65 backdrop-blur-sm"></div>
-        <div class="relative bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-            <!-- ترويسة الدليل -->
-            <div class="px-5 py-4 bg-gradient-to-l from-indigo-600 to-violet-600 text-white flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg">
-                        <i class="fa-solid fa-mobile-screen-button"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-base">تثبيت بوشبه برايز</h3>
-                        <p class="text-[11px] text-indigo-100">يعمل كتطبيق مستقل على هاتفك والكمبيوتر</p>
-                    </div>
-                </div>
-                <button id="closeInstallGuideBtn" class="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
+      function showError(msg) {
+        if (!errorBanner) return;
+        errorBanner.style.display = "block";
+        errorBanner.textContent = "تنبيه برمجي: " + msg;
+        if (statusBadge) statusBadge.textContent = "خطأ";
+      }
 
-            <!-- تبويبات الأنظمة -->
-            <div class="p-4 space-y-4">
-                <div class="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl text-xs font-bold">
-                    <button type="button" data-os="android" class="os-tab-btn py-2 rounded-xl bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition-all">
-                        <i class="fa-brands fa-android ml-1"></i> Android
-                    </button>
-                    <button type="button" data-os="ios" class="os-tab-btn py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">
-                        <i class="fa-brands fa-apple ml-1"></i> iPhone
-                    </button>
-                    <button type="button" data-os="desktop" class="os-tab-btn py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">
-                        <i class="fa-solid fa-desktop ml-1"></i> كمبيوتر
-                    </button>
-                </div>
+      window.addEventListener("error", (e) => {
+        showError((e.message || "خطأ غير متوقع") + (e.lineno ? " (السطر " + e.lineno + ")" : ""));
+      });
 
-                <!-- محتوى الخطوات -->
-                <div id="osStepsAndroid" class="os-steps space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
-                    <div class="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
-                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">1</span>
-                        <p>افتح التطبيق في متصفح <strong>Chrome</strong> أو <strong>Samsung Internet</strong>.</p>
-                    </div>
-                    <div class="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
-                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">2</span>
-                        <p>اضغط على زر القائمة <strong>(⋮)</strong> أعلى الشاشة.</p>
-                    </div>
-                    <div class="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
-                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
-                        <p>اختر <strong>"تثبيت التطبيق"</strong> أو <strong>"الإضافة إلى الشاشة الرئيسية"</strong>.</p>
-                    </div>
-                </div>
+      window.addEventListener("unhandledrejection", (e) => {
+        showError(String(e.reason || "وعد مرفوض"));
+      });
 
-                <div id="osStepsIos" class="os-steps hidden space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
-                    <div class="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
-                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">1</span>
-                        <p>افتح التطبيق باستخدام متصفح <strong>Safari</strong> على iPhone أو iPad.</p>
-                    </div>
-                    <div class="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
-                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">2</span>
-                        <p>اضغط على زر المشاركة <strong><i class="fa-solid fa-arrow-up-from-bracket text-indigo-500"></i> (Share)</strong> أسفل الشاشة.</p>
-                    </div>
-                    <div class="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
-                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
-                        <p>مرر للأسفل واختر <strong>"إضافة إلى الصفحة الرئيسية" (Add to Home Screen)</strong>.</p>
-                    </div>
-                </div>
+      const state = {
+        files: [],
+        history: [],
+        filterType: "all",
+        exact: false,
+        caseSensitive: false,
+        regex: false,
+        pinnedOnly: false
+      };
 
-                <div id="osStepsDesktop" class="os-steps hidden space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
-                    <div class="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
-                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">1</span>
-                        <p>افتح التطبيق في متصفح <strong>Google Chrome</strong> أو <strong>Microsoft Edge</strong>.</p>
-                    </div>
-                    <div class="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
-                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">2</span>
-                        <p>في شريط العنوان أعلى اليمين/اليسار، اضغط على أيقونة التثبيت <strong><i class="fa-solid fa-laptop-arrow-down text-indigo-500"></i></strong>.</p>
-                    </div>
-                    <div class="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
-                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
-                        <p>اضغط <strong>"تثبيت" (Install)</strong> ليظهر التطبيق على سطح المكتب وقائمة ابدأ.</p>
-                    </div>
-                </div>
+      const DEMO_FILES = [
+        { name: "notes.txt", type: "docs", content: "ملاحظات المشروع ورقم المرجع 21810 ضمن بوشبه برايز." },
+        { name: "records.csv", type: "sheets", content: "id,code,note\n1,21810,سجل تجريبي\n2,9001,تحديث الفهرسة" },
+        { name: "config.json", type: "docs", content: "{\"app\":\"Pushbahprize\",\"code\":\"21810\"}" }
+      ];
 
-                <p class="text-[11px] text-center text-slate-400 dark:text-slate-500 pt-1">
-                    ملاحظة: يتطلب التثبيت التلقائي فتح الملف عبر رابط <strong>HTTPS</strong> أو <strong>localhost</strong>.
-                </p>
-            </div>
-        </div>
-    </div>
+      function detectType(name) {
+        const lower = String(name || "").toLowerCase();
+        if (lower.endsWith(".csv") || lower.endsWith(".tsv") || lower.endsWith(".xlsx")) return "sheets";
+        return "docs";
+      }
 
-    <script>
-        // --- الحالة العامة للتطبيق ---
-        let indexedFiles = [];
-        let currentFilter = 'all';
-        let searchQuery = '';
-        let options = {
-            contentOnly: false,
-            exact: false,
-            caseSensitive: false,
-            regex: false
-        };
-        let lastSearchResults = [];
-        let activeViewerFile = null;
-        let viewerHighlights = [];
-        let activeHlIndex = -1;
+      function updateCounts() {
+        const total = state.files.length;
+        const docs = state.files.filter((f) => f.type === "docs").length;
+        const sheets = state.files.filter((f) => f.type === "sheets").length;
 
-        // --- ذاكرة تخزين سجلات البحث (Search History Memory) ---
-        const HISTORY_STORAGE_KEY = 'smart_file_search_history_v1';
-        let searchHistory = [];
-        let historyViewFilter = 'all'; // 'all' | 'pinned'
-        let searchDebounceTimer = null;
+        document.getElementById("filterAll").textContent = `الكل (${total})`;
+        document.getElementById("filterDocs").textContent = `مستندات (${docs})`;
+        document.getElementById("filterSheets").textContent = `جداول (${sheets})`;
+        document.getElementById("historyCount").textContent = String(state.history.length);
+      }
 
-        const FILTER_LABELS = {
-            all: 'الكل',
-            doc: 'مستندات',
-            sheet: 'جداول',
-            text: 'نصوص',
-            code: 'برمجة/JSON',
-            image: 'صور'
-        };
+      function runSearch() {
+        const query = document.getElementById("searchInput").value || "";
+        const scope = document.getElementById("scopeSelect").value;
+        const resultsList = document.getElementById("resultsList");
+        const emptyState = document.getElementById("emptyState");
 
-        // --- تصنيفات الملفات ---
-        const DOC_EXTS = ['pdf', 'docx'];
-        const SHEET_EXTS = ['xlsx', 'xls', 'csv'];
-        const TEXT_EXTS = ['txt', 'md', 'log', 'rtf'];
-        const CODE_EXTS = ['js', 'ts', 'jsx', 'tsx', 'py', 'html', 'htm', 'css', 'json', 'xml', 'sql', 'php', 'java', 'cpp'];
-        const IMG_EXTS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'];
-
-        // --- عناصر DOM ---
-        const dropZone = document.getElementById('dropZone');
-        const folderInput = document.getElementById('folderInput');
-        const filesInput = document.getElementById('filesInput');
-        const loadDemoBtn = document.getElementById('loadDemoBtn');
-        const indexingProgressWrap = document.getElementById('indexingProgressWrap');
-        const indexingStatusText = document.getElementById('indexingStatusText');
-        const indexingPercent = document.getElementById('indexingPercent');
-        const indexingBar = document.getElementById('indexingBar');
-        const searchInput = document.getElementById('searchInput');
-        const searchActionBtn = document.getElementById('searchActionBtn');
-        const clearSearchBtn = document.getElementById('clearSearchBtn');
-        const filterBtns = document.querySelectorAll('.filter-btn');
-        const statsBar = document.getElementById('statsBar');
-        const statsSummaryText = document.getElementById('statsSummaryText');
-        const totalWordsStat = document.getElementById('totalWordsStat');
-        const clearAllBtn = document.getElementById('clearAllBtn');
-        const regexError = document.getElementById('regexError');
-        const emptyState = document.getElementById('emptyState');
-        const resultsGrid = document.getElementById('resultsGrid');
-        const exportResultsBtn = document.getElementById('exportResultsBtn');
-
-        // عناصر سجل البحث
-        const historyCountBadge = document.getElementById('historyCountBadge');
-        const historyListContainer = document.getElementById('historyListContainer');
-        const historyFilterAll = document.getElementById('historyFilterAll');
-        const historyFilterPinned = document.getElementById('historyFilterPinned');
-        const clearAllHistoryBtn = document.getElementById('clearAllHistoryBtn');
-
-        // عناصر العارض
-        const viewerModal = document.getElementById('viewerModal');
-        const viewerBackdrop = document.getElementById('viewerBackdrop');
-        const closeViewerBtn = document.getElementById('closeViewerBtn');
-        const viewerTitle = document.getElementById('viewerTitle');
-        const viewerMeta = document.getElementById('viewerMeta');
-        const viewerIcon = document.getElementById('viewerIcon');
-        const viewerNavBar = document.getElementById('viewerNavBar');
-        const viewerMatchCounter = document.getElementById('viewerMatchCounter');
-        const prevMatchBtn = document.getElementById('prevMatchBtn');
-        const nextMatchBtn = document.getElementById('nextMatchBtn');
-        const viewerContent = document.getElementById('viewerContent');
-        const viewerCopyBtn = document.getElementById('viewerCopyBtn');
-        const viewerDownloadBtn = document.getElementById('viewerDownloadBtn');
-
-        // عناصر نافذة التأكيد
-        const confirmModal = document.getElementById('confirmModal');
-        const confirmCancelBtn = document.getElementById('confirmCancelBtn');
-        const confirmOkBtn = document.getElementById('confirmOkBtn');
-
-        // --- الوضع الليلي والنهاري ---
-        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
+        if (query.trim()) {
+          state.history.unshift({ q: query.trim(), pinned: false, at: Date.now() });
+          state.history = state.history.slice(0, 25);
         }
-        document.getElementById('themeToggle').addEventListener('click', () => {
-            document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+
+        const pool = state.files.filter((f) => state.filterType === "all" || f.type === state.filterType);
+
+        let matches = pool;
+        if (query.trim()) {
+          matches = pool.filter((f) => {
+            const target =
+              scope === "name" ? f.name :
+              scope === "content" ? f.content :
+              `${f.name} ${f.content}`;
+
+            if (state.regex) {
+              try {
+                const flags = state.caseSensitive ? "" : "i";
+                return new RegExp(query, flags).test(target);
+              } catch {
+                return false;
+              }
+            }
+            const a = state.caseSensitive ? target : target.toLowerCase();
+            const b = state.caseSensitive ? query : query.toLowerCase();
+            return state.exact ? a === b : a.includes(b);
+          });
+        }
+
+        updateCounts();
+        resultsList.innerHTML = "";
+
+        if (!state.files.length) {
+          emptyState.style.display = "block";
+          return;
+        }
+        emptyState.style.display = "none";
+
+        if (!matches.length) {
+          resultsList.innerHTML = `<div class="empty-state">لا توجد نتائج مطابقة لـ "${escapeHtml(query)}".</div>`;
+          return;
+        }
+
+        matches.forEach((item) => {
+          const div = document.createElement("div");
+          div.className = "result-item";
+          div.innerHTML = `
+            <div class="result-title">${escapeHtml(item.name)}</div>
+            <div class="subtitle">${escapeHtml(item.content.slice(0, 180))}</div>
+          `;
+          resultsList.appendChild(div);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function init() {
+        document.getElementById("themeBtn").addEventListener("click", () => {
+          document.body.classList.toggle("dark");
         });
 
-        // --- دوال مساعدة ---
-        function formatBytes(bytes) {
-            if (!bytes) return '0 B';
-            const k = 1024, sizes = ['B', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-        }
+        const fileInput = document.getElementById("fileInput");
+        document.getElementById("uploadBtn").addEventListener("click", () => fileInput.click());
 
-        function countWords(str) {
-            if (!str) return 0;
-            return str.trim().split(/\s+/).filter(Boolean).length;
-        }
-
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        function escapeRegExp(string) {
-            return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        }
-
-        function getCategory(ext) {
-            if (DOC_EXTS.includes(ext)) return 'doc';
-            if (SHEET_EXTS.includes(ext)) return 'sheet';
-            if (CODE_EXTS.includes(ext)) return 'code';
-            if (IMG_EXTS.includes(ext)) return 'image';
-            return 'text';
-        }
-
-        function getCategoryUI(ext, category) {
-            if (ext === 'pdf') return { icon: 'fa-file-pdf', color: 'text-rose-500 bg-rose-50 dark:bg-rose-900/30', badge: 'PDF' };
-            if (ext === 'docx') return { icon: 'fa-file-word', color: 'text-blue-600 bg-blue-50 dark:bg-blue-900/30', badge: 'DOCX' };
-            if (category === 'sheet') return { icon: 'fa-file-csv', color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30', badge: ext.toUpperCase() };
-            if (category === 'code') return { icon: 'fa-code', color: 'text-amber-500 bg-amber-50 dark:bg-amber-900/30', badge: ext.toUpperCase() };
-            if (category === 'image') return { icon: 'fa-image', color: 'text-purple-500 bg-purple-50 dark:bg-purple-900/30', badge: ext.toUpperCase() };
-            return { icon: 'fa-file-lines', color: 'text-indigo-500 bg-indigo-50 dark:bg-indigo-900/30', badge: (ext || 'TXT').toUpperCase() };
-        }
-
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toastMsg').textContent = msg;
-            toast.classList.remove('hidden');
-            toast.classList.add('flex');
-            setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('flex'); }, 2600);
-        }
-
-        function formatRelativeTime(timestamp) {
-            const date = new Date(timestamp);
-            const now = new Date();
-            const diffSec = Math.floor((now - date) / 1000);
-            if (diffSec < 60) return 'الآن';
-            if (diffSec < 3600) return `منذ ${Math.floor(diffSec / 60)} د`;
-            if (diffSec < 86400) return `منذ ${Math.floor(diffSec / 3600)} س`;
-            return date.toLocaleDateString('ar-SA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-        }
-
-        // --- دوال ذاكرة تخزين سجلات البحث (localStorage) ---
-        function loadSearchHistory() {
-            try {
-                const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
-                searchHistory = raw ? JSON.parse(raw) : [];
-                if (!Array.isArray(searchHistory)) searchHistory = [];
-            } catch (e) {
-                searchHistory = [];
-            }
-            renderSearchHistory();
-        }
-
-        function persistSearchHistory() {
-            try {
-                localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(searchHistory));
-            } catch (e) {
-                console.warn('Could not save history to localStorage', e);
-            }
-        }
-
-        function saveToSearchHistory(query, filter, resultCount) {
-            const trimmed = (query || '').trim();
-            if (!trimmed) return;
-
-            const existingIndex = searchHistory.findIndex(
-                item => item.query.toLowerCase() === trimmed.toLowerCase() && item.filter === filter
-            );
-
-            if (existingIndex !== -1) {
-                const existing = searchHistory[existingIndex];
-                existing.timestamp = Date.now();
-                existing.resultCount = resultCount;
-                searchHistory.splice(existingIndex, 1);
-                searchHistory.unshift(existing);
-            } else {
-                searchHistory.unshift({
-                    id: 'h-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5),
-                    query: trimmed,
-                    filter: filter,
-                    resultCount: resultCount,
-                    timestamp: Date.now(),
-                    pinned: false
-                });
-            }
-
-            // الاحتفاظ بحد أقصى 40 سجل (مع الحفاظ على المثبتة)
-            if (searchHistory.length > 40) {
-                const pinned = searchHistory.filter(i => i.pinned);
-                const unpinned = searchHistory.filter(i => !i.pinned).slice(0, Math.max(0, 40 - pinned.length));
-                searchHistory = [...pinned, ...unpinned];
-            }
-
-            persistSearchHistory();
-            renderSearchHistory();
-        }
-
-        function togglePinHistory(id, e) {
-            e.stopPropagation();
-            const item = searchHistory.find(h => h.id === id);
-            if (!item) return;
-            item.pinned = !item.pinned;
-            persistSearchHistory();
-            renderSearchHistory();
-            showToast(item.pinned ? 'تم تثبيت البحث في المفضلة' : 'تم إلغاء تثبيت البحث');
-        }
-
-        function deleteHistoryItem(id, e) {
-            e.stopPropagation();
-            searchHistory = searchHistory.filter(h => h.id !== id);
-            persistSearchHistory();
-            renderSearchHistory();
-        }
-
-        function applyHistoryItem(item) {
-            searchQuery = item.query;
-            searchInput.value = item.query;
-            clearSearchBtn.classList.toggle('hidden', !searchQuery);
-
-            // تفعيل الفلتر المطابق
-            currentFilter = item.filter || 'all';
-            filterBtns.forEach(btn => {
-                const isActive = btn.dataset.filter === currentFilter;
-                btn.classList.toggle('active', isActive);
-                btn.classList.toggle('bg-indigo-600', isActive);
-                btn.classList.toggle('text-white', isActive);
-                btn.classList.toggle('shadow-sm', isActive);
-                btn.classList.toggle('font-bold', isActive);
-                btn.classList.toggle('bg-slate-100', !isActive);
-                btn.classList.toggle('dark:bg-slate-800', !isActive);
-                btn.classList.toggle('text-slate-600', !isActive);
-                btn.classList.toggle('dark:text-slate-300', !isActive);
-                btn.classList.toggle('font-medium', !isActive);
-            });
-
-            runDeepSearch();
-            saveToSearchHistory(item.query, currentFilter, lastSearchResults.length);
-            showToast(`تمت إعادة البحث عن "${item.query}"`);
-        }
-
-        function renderSearchHistory() {
-            historyCountBadge.textContent = searchHistory.length;
-            clearAllHistoryBtn.classList.toggle('hidden', searchHistory.length === 0);
-
-            // ترتيب المثبتة أولاً ثم الأحدث
-            let list = [...searchHistory].sort((a, b) => {
-                if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-                return b.timestamp - a.timestamp;
-            });
-
-            if (historyViewFilter === 'pinned') {
-                list = list.filter(i => i.pinned);
-            }
-
-            if (list.length === 0) {
-                const msg = historyViewFilter === 'pinned'
-                    ? 'لا توجد عمليات بحث مثبتة في المفضلة بعد.'
-                    : 'لا توجد سجلات بحث محفوظة بعد. ابدأ بالبحث ليتم الحفظ تلقائياً!';
-                historyListContainer.innerHTML = `<p class="text-xs text-slate-400 dark:text-slate-500 py-1">${msg}</p>`;
-                return;
-            }
-
-            historyListContainer.innerHTML = list.map(item => {
-                const filterLabel = FILTER_LABELS[item.filter] || 'الكل';
-                const pinClasses = item.pinned
-                    ? 'text-amber-500 hover:text-amber-600'
-                    : 'text-slate-300 dark:text-slate-600 hover:text-amber-500';
-                const chipBorder = item.pinned
-                    ? 'border-amber-300 dark:border-amber-700/70 bg-amber-50/50 dark:bg-amber-950/20'
-                    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70';
-
-                return `
-                    <div data-hid="${item.id}" class="history-chip group flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-2xl border ${chipBorder} hover:border-indigo-400 dark:hover:border-indigo-500 cursor-pointer transition-all text-xs">
-                        <button type="button" class="pin-btn ${pinClasses} transition-colors" title="${item.pinned ? 'إلغاء التثبيت' : 'تثبيت في المفضلة'}">
-                            <i class="fa-solid fa-thumbtack text-[11px]"></i>
-                        </button>
-                        <div class="flex flex-col min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <span class="font-bold text-slate-800 dark:text-slate-100 truncate max-w-[140px]">${escapeHtml(item.query)}</span>
-                                <span class="px-1.5 py-0.2 rounded bg-indigo-100/80 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">${filterLabel}</span>
-                            </div>
-                            <span class="text-[10px] text-slate-400 dark:text-slate-500">${item.resultCount} نتيجة • ${formatRelativeTime(item.timestamp)}</span>
-                        </div>
-                        <button type="button" class="del-btn w-5 h-5 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center justify-center transition-colors" title="حذف السجل">
-                            <i class="fa-solid fa-xmark text-[11px]"></i>
-                        </button>
-                    </div>
-                `;
-            }).join('');
-
-            // ربط الأحداث لكل عنصر
-            historyListContainer.querySelectorAll('.history-chip').forEach(chip => {
-                const id = chip.dataset.hid;
-                const item = searchHistory.find(h => h.id === id);
-                if (!item) return;
-
-                chip.addEventListener('click', () => applyHistoryItem(item));
-                chip.querySelector('.pin-btn').addEventListener('click', (e) => togglePinHistory(id, e));
-                chip.querySelector('.del-btn').addEventListener('click', (e) => deleteHistoryItem(id, e));
-            });
-        }
-
-        // تصفية السجلات (الكل / المثبتة)
-        historyFilterAll.addEventListener('click', () => {
-            historyViewFilter = 'all';
-            historyFilterAll.className = 'px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition-all';
-            historyFilterPinned.className = 'px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-all';
-            renderSearchHistory();
-        });
-        historyFilterPinned.addEventListener('click', () => {
-            historyViewFilter = 'pinned';
-            historyFilterPinned.className = 'px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 text-amber-600 dark:text-amber-300 shadow-sm transition-all';
-            historyFilterAll.className = 'px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-all';
-            renderSearchHistory();
-        });
-
-        // مسح جميع السجلات بنافذة تأكيد مخصصة
-        clearAllHistoryBtn.addEventListener('click', () => {
-            confirmModal.classList.remove('hidden');
-            confirmModal.classList.add('flex');
-        });
-        confirmCancelBtn.addEventListener('click', () => {
-            confirmModal.classList.add('hidden');
-            confirmModal.classList.remove('flex');
-        });
-        confirmOkBtn.addEventListener('click', () => {
-            searchHistory = [];
-            persistSearchHistory();
-            renderSearchHistory();
-            confirmModal.classList.add('hidden');
-            confirmModal.classList.remove('flex');
-            showToast('تم مسح جميع سجلات البحث من الذاكرة');
-        });
-
-        // --- بناء تعبير البحث (RegExp) ---
-        function buildSearchRegex(query) {
-            if (!query) return null;
-            const flags = options.caseSensitive ? 'g' : 'gi';
-            try {
-                if (options.regex) return new RegExp(query, flags);
-                const escaped = escapeRegExp(query);
-                if (options.exact) {
-                    return new RegExp(`(?<=^|\\s|[.,،;:"'()\\[\\]{}])${escaped}(?=$|\\s|[.,،;:"'()\\[\\]{}])`, flags);
-                }
-                return new RegExp(escaped, flags);
-            } catch (e) {
-                return 'INVALID';
-            }
-        }
-
-        // --- استخراج النصوص العميق لكل صيغة ---
-        async function extractPDF(file) {
-            const arrayBuffer = await file.arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-            const segments = [];
-            for (let p = 1; p <= pdf.numPages; p++) {
-                const page = await pdf.getPage(p);
-                const content = await page.getTextContent();
-                segments.push({ label: `صفحة ${p}`, text: content.items.map(item => item.str).join(' ') });
-            }
-            return segments;
-        }
-
-        async function extractDOCX(file) {
-            const arrayBuffer = await file.arrayBuffer();
-            const result = await mammoth.extractRawText({ arrayBuffer });
-            const paragraphs = result.value.split(/\n+/).filter(p => p.trim() !== '');
-            return paragraphs.length ? paragraphs.map((p, idx) => ({ label: `فقرة ${idx + 1}`, text: p })) : [{ label: 'المستند', text: '' }];
-        }
-
-        async function extractSpreadsheet(file) {
-            const arrayBuffer = await file.arrayBuffer();
-            const workbook = XLSX.read(arrayBuffer, { type: 'array' });
-            const segments = [];
-            workbook.SheetNames.forEach(sheetName => {
-                const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1 });
-                rows.forEach((row, rIdx) => {
-                    const rowText = row.filter(cell => cell !== null && cell !== undefined).join(' | ');
-                    if (rowText.trim()) segments.push({ label: `ورقة: ${sheetName} • صف ${rIdx + 1}`, text: rowText });
-                });
-            });
-            return segments;
-        }
-
-        async function extractPlainText(file) {
+        fileInput.addEventListener("change", async (e) => {
+          const files = Array.from(e.target.files || []);
+          for (const file of files) {
             const text = await file.text();
-            return text.split(/\r?\n/).map((line, idx) => ({ label: `سطر ${idx + 1}`, text: line }));
-        }
-
-        // --- معالجة وفهرسة قائمة الملفات ---
-        async function processFiles(fileList) {
-            const files = Array.from(fileList);
-            if (!files.length) return;
-
-            indexingProgressWrap.classList.remove('hidden');
-            let processed = 0;
-
-            for (const file of files) {
-                const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : 'txt';
-                const category = getCategory(ext);
-                indexingStatusText.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري فهرسة: ${escapeHtml(file.name)}`;
-
-                let segments = [];
-                let rawText = '';
-                try {
-                    if (category === 'image') {
-                        segments = [{ label: 'ملف صورة', text: file.name }];
-                    } else if (ext === 'pdf') {
-                        segments = await extractPDF(file);
-                    } else if (ext === 'docx') {
-                        segments = await extractDOCX(file);
-                    } else if (SHEET_EXTS.includes(ext)) {
-                        rawText = await file.text();
-                        segments = await extractSpreadsheet(file);
-                    } else {
-                        rawText = await file.text();
-                        segments = rawText.split(/\r?\n/).map((line, idx) => ({ label: `سطر ${idx + 1}`, text: line }));
-                    }
-                } catch (err) {
-                    console.error('Error parsing', file.name, err);
-                    segments = [{ label: 'تنبيه', text: 'تعذر استخراج النص من هذا الملف.' }];
-                }
-
-                const fullText = segments.map(s => s.text).join(' ');
-                indexedFiles.push({
-                    id: 'f-' + Math.random().toString(36).substr(2, 9),
-                    name: file.name,
-                    path: file.webkitRelativePath || file.name,
-                    ext,
-                    size: file.size,
-                    category,
-                    wordCount: category === 'image' ? 0 : countWords(fullText),
-                    segments,
-                    rawText,
-                    fileObj: file,
-                    url: category === 'image' ? URL.createObjectURL(file) : null
-                });
-
-                processed++;
-                const pct = Math.round((processed / files.length) * 100);
-                indexingBar.style.width = `${pct}%`;
-                indexingPercent.textContent = `${pct}%`;
-            }
-
-            indexingStatusText.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> تمت فهرسة ${files.length} ملف بنجاح!`;
-            setTimeout(() => indexingProgressWrap.classList.add('hidden'), 2200);
-            updateCountsAndStats();
-            runDeepSearch();
-            showToast(`تمت فهرسة ${files.length} ملف`);
-        }
-
-        folderInput.addEventListener('change', (e) => processFiles(e.target.files));
-        filesInput.addEventListener('change', (e) => processFiles(e.target.files));
-
-        ['dragenter', 'dragover'].forEach(evt => dropZone.addEventListener(evt, (e) => { e.preventDefault(); dropZone.classList.add('drag-active'); }));
-        ['dragleave', 'drop'].forEach(evt => dropZone.addEventListener(evt, (e) => { e.preventDefault(); dropZone.classList.remove('drag-active'); }));
-        dropZone.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) processFiles(e.dataTransfer.files); });
-
-        // --- تحميل ملفات تجريبية عربية وإنجليزية (TXT, JSON, HTML, CSV, MD, JS) ---
-        loadDemoBtn.addEventListener('click', () => {
-            const demos = [
-                {
-                    name: 'بيانات_المشروع.json',
-                    ext: 'json',
-                    category: 'code',
-                    path: 'برمجة/بيانات_المشروع.json',
-                    rawText: JSON.stringify({
-                        project: "بوشبه برايز",
-                        version: "2.0.0",
-                        city: "الرياض",
-                        features: ["بحث فوري", "ذاكرة سجلات البحث", "دعم RTL", "الوضع الليلي"],
-                        offline: true,
-                        storage: "localStorage"
-                    }, null, 2)
-                },
-                {
-                    name: 'المبيعات_السنوية.csv',
-                    ext: 'csv',
-                    category: 'sheet',
-                    path: 'المالية/المبيعات_السنوية.csv',
-                    rawText: `الربع,المنطقة,الإيرادات,المصروفات,صافي الربح\nالربع الأول,الرياض,450000,180000,270000\nالربع الثاني,جدة,380000,150000,230000\nالربع الثالث,الدمام,520000,200000,320000\nالربع الرابع,مكة,410000,160000,250000`
-                },
-                {
-                    name: 'دليل_المستخدم.md',
-                    ext: 'md',
-                    category: 'text',
-                    path: 'وثائق/دليل_المستخدم.md',
-                    rawText: `# دليل استخدام بوشبه برايز\n\n## الميزات الرئيسية\n- البحث العميق داخل الملفات المحلية بدون إنترنت.\n- ذاكرة تخزين سجلات البحث لحفظ الكلمات المهمة وتثبيتها.\n- عارض مدمج يدعم تنسيق JSON وجداول CSV وأرقام الأسطر.\n\n## نصيحة\nاضغط Enter أو توقف عن الكتابة لحظة ليتم حفظ البحث في الذاكرة تلقائياً.`
-                },
-                {
-                    name: 'search_engine.js',
-                    ext: 'js',
-                    category: 'code',
-                    path: 'برمجة/search_engine.js',
-                    rawText: `// محرك البحث الذكي مع حفظ السجل\nfunction runSmartSearch(files, query, historyStore) {\n  const regex = new RegExp(query, 'gi');\n  const matches = files.filter(file => regex.test(file.content));\n  historyStore.save({ query, count: matches.length, time: Date.now() });\n  return matches;\n}`
-                },
-                {
-                    name: 'ملاحظات_اجتماع_الرياض.txt',
-                    ext: 'txt',
-                    category: 'text',
-                    path: 'ملاحظات/ملاحظات_اجتماع_الرياض.txt',
-                    rawText: `ملخص اجتماع فريق التطوير في الرياض:\n- إطلاق النسخة الثانية من بوشبه برايز.\n- إضافة ميزة ذاكرة تخزين سجلات البحث مع التثبيت في المفضلة.\n- مراجعة تقرير المبيعات السنوية لفرع الرياض وجدة.\n- التأكد من سرعة القراءة على الهواتف الذكية.`
-                },
-                {
-                    name: 'صفحة_الترحيب.html',
-                    ext: 'html',
-                    category: 'code',
-                    path: 'تصميم/صفحة_الترحيب.html',
-                    rawText: `<!DOCTYPE html>\n<html lang="ar" dir="rtl">\n<head>\n  <title>مرحباً بك في بوشبه برايز</title>\n</head>\n<body>\n  <h1>ابحث في جميع ملفاتك المحلية بسرعة فائقة</h1>\n  <p>خصوصية تامة 100% داخل متصفحك.</p>\n</body>\n</html>`
-                }
-            ];
-
-            indexedFiles = indexedFiles.filter(f => !f.id.startsWith('demo-'));
-            demos.forEach(d => {
-                const blob = new Blob([d.rawText], { type: 'text/plain;charset=utf-8' });
-                const lines = d.rawText.split(/\r?\n/);
-                indexedFiles.push({
-                    id: 'demo-' + Math.random().toString(36).substr(2, 9),
-                    name: d.name,
-                    path: d.path,
-                    ext: d.ext,
-                    size: blob.size,
-                    category: d.category,
-                    wordCount: countWords(d.rawText),
-                    segments: lines.map((line, idx) => ({ label: `سطر ${idx + 1}`, text: line })),
-                    rawText: d.rawText,
-                    fileObj: blob,
-                    url: null
-                });
+            state.files.push({
+              name: file.name,
+              type: detectType(file.name),
+              content: text
             });
-
-            updateCountsAndStats();
-            runDeepSearch();
-            showToast('تم تحميل 6 ملفات تجريبية (TXT, JSON, HTML, CSV, MD, JS)');
+          }
+          fileInput.value = "";
+          runSearch();
         });
 
-        clearAllBtn.addEventListener('click', () => {
-            indexedFiles.forEach(f => { if (f.url) URL.revokeObjectURL(f.url); });
-            indexedFiles = [];
-            lastSearchResults = [];
-            updateCountsAndStats();
-            runDeepSearch();
-            showToast('تم مسح جميع الملفات');
+        document.getElementById("demoBtn").addEventListener("click", () => {
+          state.files = DEMO_FILES.slice();
+          runSearch();
         });
 
-        function updateCountsAndStats() {
-            const total = indexedFiles.length;
-            const totalWords = indexedFiles.reduce((acc, f) => acc + f.wordCount, 0);
-
-            statsBar.classList.toggle('hidden', total === 0);
-            statsBar.classList.toggle('flex', total > 0);
-            emptyState.classList.toggle('hidden', total > 0);
-            totalWordsStat.textContent = `${totalWords.toLocaleString('ar-EG')} كلمة مفهرسة`;
-
-            const counts = { all: total, doc: 0, sheet: 0, text: 0, code: 0, image: 0 };
-            indexedFiles.forEach(f => { counts[f.category] = (counts[f.category] || 0) + 1; });
-
-            filterBtns.forEach(btn => {
-                const el = btn.querySelector('.count');
-                if (el) el.textContent = `(${counts[btn.dataset.filter] || 0})`;
-            });
-        }
-
-        // --- التحكم بخيارات البحث ---
-        function toggleOptionUI(btn, active) {
-            btn.classList.toggle('bg-indigo-50', active);
-            btn.classList.toggle('dark:bg-indigo-900/30', active);
-            btn.classList.toggle('text-indigo-700', active);
-            btn.classList.toggle('dark:text-indigo-300', active);
-            btn.classList.toggle('border-indigo-200', active);
-            btn.classList.toggle('dark:border-indigo-800', active);
-            btn.classList.toggle('bg-slate-50', !active);
-            btn.classList.toggle('dark:bg-slate-800', !active);
-            btn.classList.toggle('text-slate-600', !active);
-            btn.classList.toggle('dark:text-slate-300', !active);
-            btn.classList.toggle('border-slate-200', !active);
-            btn.classList.toggle('dark:border-slate-700', !active);
-        }
-
-        document.getElementById('optScope').addEventListener('click', (e) => {
-            options.contentOnly = !options.contentOnly;
-            e.currentTarget.querySelector('span').textContent = options.contentOnly ? 'المحتوى فقط' : 'الكل (الاسم + المحتوى)';
-            runDeepSearch();
-        });
-        document.getElementById('optExact').addEventListener('click', (e) => {
-            options.exact = !options.exact; toggleOptionUI(e.currentTarget, options.exact); runDeepSearch();
-        });
-        document.getElementById('optCase').addEventListener('click', (e) => {
-            options.caseSensitive = !options.caseSensitive; toggleOptionUI(e.currentTarget, options.caseSensitive); runDeepSearch();
-        });
-        document.getElementById('optRegex').addEventListener('click', (e) => {
-            options.regex = !options.regex; toggleOptionUI(e.currentTarget, options.regex); runDeepSearch();
-        });
-        document.getElementById('toggleAdvancedBtn').addEventListener('click', () => {
-            document.getElementById('advancedOptions').classList.toggle('hidden');
+        document.getElementById("searchBtn").addEventListener("click", runSearch);
+        document.getElementById("searchInput").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") runSearch();
         });
 
-        // --- أحداث البحث والحفظ التلقائي في الذاكرة ---
-        searchInput.addEventListener('input', (e) => {
-            searchQuery = e.target.value;
-            clearSearchBtn.classList.toggle('hidden', !searchQuery);
-            runDeepSearch();
-
-            clearTimeout(searchDebounceTimer);
-            if (searchQuery.trim().length >= 2) {
-                searchDebounceTimer = setTimeout(() => {
-                    saveToSearchHistory(searchQuery, currentFilter, lastSearchResults.length);
-                }, 1400);
-            }
+        const toggleMap = [
+          ["exactBtn", "exact"],
+          ["caseBtn", "caseSensitive"],
+          ["regexBtn", "regex"]
+        ];
+        toggleMap.forEach(([id, key]) => {
+          document.getElementById(id).addEventListener("click", (e) => {
+            state[key] = !state[key];
+            e.currentTarget.classList.toggle("active", state[key]);
+            runSearch();
+          });
         });
 
-        searchInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && searchQuery.trim()) {
-                clearTimeout(searchDebounceTimer);
-                runDeepSearch();
-                saveToSearchHistory(searchQuery, currentFilter, lastSearchResults.length);
-                showToast('تم حفظ البحث في الذاكرة');
-            }
+        document.querySelectorAll(".filter-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            state.filterType = btn.dataset.type || "all";
+            runSearch();
+          });
         });
 
-        searchActionBtn.addEventListener('click', () => {
-            clearTimeout(searchDebounceTimer);
-            runDeepSearch();
-            if (searchQuery.trim()) {
-                saveToSearchHistory(searchQuery, currentFilter, lastSearchResults.length);
-                showToast('تم حفظ البحث في الذاكرة');
-            }
+        document.getElementById("historyAllBtn").addEventListener("click", (e) => {
+          state.pinnedOnly = false;
+          e.currentTarget.classList.add("active");
+          document.getElementById("historyPinnedBtn").classList.remove("active");
+          updateCounts();
         });
 
-        clearSearchBtn.addEventListener('click', () => {
-            searchInput.value = '';
-            searchQuery = '';
-            clearSearchBtn.classList.add('hidden');
-            searchInput.focus();
-            runDeepSearch();
+        document.getElementById("historyPinnedBtn").addEventListener("click", (e) => {
+          state.pinnedOnly = true;
+          e.currentTarget.classList.add("active");
+          document.getElementById("historyAllBtn").classList.remove("active");
+          updateCounts();
         });
 
-        filterBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                filterBtns.forEach(b => {
-                    b.classList.remove('active', 'bg-indigo-600', 'text-white', 'shadow-sm', 'font-bold');
-                    b.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300', 'font-medium');
-                });
-                btn.classList.add('active', 'bg-indigo-600', 'text-white', 'shadow-sm', 'font-bold');
-                btn.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300', 'font-medium');
-                currentFilter = btn.dataset.filter;
-                runDeepSearch();
-            });
-        });
+        updateCounts();
+      }
 
-        // --- محرك البحث وعرض البطاقات ---
-        function createSnippet(text, regex) {
-            const match = regex.exec(text);
-            regex.lastIndex = 0;
-            if (!match) return null;
-            const start = Math.max(0, match.index - 45);
-            const end = Math.min(text.length, match.index + match[0].length + 75);
-            let raw = (start > 0 ? '...' : '') + text.substring(start, end) + (end < text.length ? '...' : '');
-            return escapeHtml(raw).replace(regex, m => `<mark class="search-hl">${m}</mark>`);
-        }
-
-        function runDeepSearch() {
-            resultsGrid.innerHTML = '';
-            regexError.classList.add('hidden');
-            lastSearchResults = [];
-
-            if (indexedFiles.length === 0) return;
-
-            const trimmed = searchQuery.trim();
-            const regex = buildSearchRegex(trimmed);
-            if (regex === 'INVALID') {
-                regexError.classList.remove('hidden');
-                return;
-            }
-
-            let totalMatches = 0;
-            const matchingFiles = [];
-
-            indexedFiles.forEach(file => {
-                if (currentFilter !== 'all' && file.category !== currentFilter) return;
-
-                if (!trimmed) {
-                    matchingFiles.push({ file, matchCount: 0, nameMatched: false, snippets: [] });
-                    return;
-                }
-
-                let fileMatchCount = 0;
-                const snippets = [];
-                const nameMatched = !options.contentOnly && (regex.test(file.name) || regex.test(file.ext));
-                regex.lastIndex = 0;
-
-                if (file.category !== 'image') {
-                    file.segments.forEach(seg => {
-                        const matches = seg.text.match(regex);
-                        if (matches && matches.length > 0) {
-                            fileMatchCount += matches.length;
-                            if (snippets.length < 3) {
-                                const snippetHtml = createSnippet(seg.text, regex);
-                                if (snippetHtml) snippets.push({ label: seg.label, html: snippetHtml, rawText: seg.text });
-                            }
-                        }
-                        regex.lastIndex = 0;
-                    });
-                }
-
-                if (nameMatched || fileMatchCount > 0) {
-                    totalMatches += fileMatchCount;
-                    matchingFiles.push({ file, matchCount: fileMatchCount, nameMatched, snippets });
-                }
-            });
-
-            lastSearchResults = matchingFiles;
-            statsSummaryText.textContent = trimmed
-                ? `تم العثور على ${totalMatches} تطابقاً في ${matchingFiles.length} ملف`
-                : `تمت فهرسة ${matchingFiles.length} ملف جاهزة للبحث`;
-
-            if (matchingFiles.length === 0) {
-                resultsGrid.innerHTML = `
-                    <div class="col-span-full bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-slate-200 dark:border-slate-800">
-                        <i class="fa-solid fa-magnifying-glass text-3xl text-slate-300 dark:text-slate-600 mb-3"></i>
-                        <p class="font-bold text-slate-700 dark:text-slate-200">لا توجد تطابقات لـ "${escapeHtml(trimmed)}"</p>
-                    </div>`;
-                return;
-            }
-
-            matchingFiles.forEach(item => {
-                const { file, matchCount, snippets } = item;
-                const ui = getCategoryUI(file.ext, file.category);
-                const displayName = (trimmed && !options.contentOnly)
-                    ? escapeHtml(file.name).replace(regex, m => `<mark class="search-hl">${m}</mark>`)
-                    : escapeHtml(file.name);
-
-                const card = document.createElement('div');
-                card.className = 'bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col gap-3';
-                card.onclick = () => {
-                    if (searchQuery.trim()) saveToSearchHistory(searchQuery, currentFilter, lastSearchResults.length);
-                    openViewer(file);
-                };
-
-                let bodyHtml = '';
-                if (file.category === 'image' && file.url) {
-                    bodyHtml = `<div class="rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-950 h-32 flex items-center justify-center"><img src="${file.url}" alt="${escapeHtml(file.name)}" class="max-h-full max-w-full object-contain"></div>`;
-                } else if (snippets.length > 0) {
-                    bodyHtml = `<div class="space-y-2">` + snippets.map(sn => `
-                        <div class="bg-slate-50 dark:bg-slate-950 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800 text-xs leading-relaxed">
-                            <span class="inline-block px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-bold text-[10px] mb-1">${escapeHtml(sn.label)}</span>
-                            <p class="text-slate-700 dark:text-slate-300 break-words">${sn.html}</p>
-                        </div>`).join('') + `</div>`;
-                } else if (!trimmed && file.segments.length > 0) {
-                    bodyHtml = `<p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 bg-slate-50 dark:bg-slate-950 p-2.5 rounded-xl">${escapeHtml(file.segments[0].text.substring(0, 120))}...</p>`;
-                }
-
-                card.innerHTML = `
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-11 h-11 rounded-xl ${ui.color} flex items-center justify-center text-lg shrink-0">
-                                <i class="fa-solid ${ui.icon}"></i>
-                            </div>
-                            <div class="min-w-0">
-                                <h4 class="font-bold text-sm sm:text-base truncate text-slate-900 dark:text-white">${displayName}</h4>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(file.path)}</p>
-                            </div>
-                        </div>
-                        ${matchCount > 0 ? `<span class="shrink-0 px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-xs font-extrabold">${matchCount} تطابق</span>` : ''}
-                    </div>
-                    ${bodyHtml}
-                    <div class="flex items-center justify-between pt-2 mt-auto border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
-                        <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-bold">${ui.badge}</span>
-                            ${file.category !== 'image' ? `<span>${file.wordCount.toLocaleString('ar-EG')} كلمة</span>` : ''}
-                        </div>
-                        <span>${formatBytes(file.size)}</span>
-                    </div>`;
-                resultsGrid.appendChild(card);
-            });
-        }
-
-        // --- عارض الملفات المدمج (أرقام الأسطر + CSV + JSON + صور) ---
-        function openViewer(file) {
-            activeViewerFile = file;
-            const ui = getCategoryUI(file.ext, file.category);
-            viewerTitle.textContent = file.name;
-            viewerMeta.textContent = `${file.path} • ${formatBytes(file.size)}`;
-            viewerIcon.className = `w-10 h-10 rounded-xl ${ui.color} flex items-center justify-center shrink-0`;
-            viewerIcon.innerHTML = `<i class="fa-solid ${ui.icon}"></i>`;
-
-            const trimmed = searchQuery.trim();
-            const regex = buildSearchRegex(trimmed);
-            viewerContent.innerHTML = '';
-
-            // 1. معاينة الصور
-            if (file.category === 'image' && file.url) {
-                viewerContent.innerHTML = `<div class="flex items-center justify-center min-h-[300px] bg-slate-50 dark:bg-slate-900 rounded-2xl p-4"><img src="${file.url}" class="max-h-[70vh] max-w-full rounded-xl shadow-md" alt="${escapeHtml(file.name)}"></div>`;
-            }
-            // 2. جدول CSV منسق
-            else if (file.ext === 'csv' && file.rawText) {
-                const rows = file.rawText.trim().split(/\r?\n/).map(r => r.split(','));
-                let tableHtml = `<div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800"><table class="w-full text-right text-xs sm:text-sm border-collapse">`;
-                rows.forEach((cols, rIdx) => {
-                    const isHead = rIdx === 0;
-                    tableHtml += `<tr class="${isHead ? 'bg-indigo-50 dark:bg-indigo-950/60 font-bold text-indigo-900 dark:text-indigo-200' : 'border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900/60'}">`;
-                    cols.forEach(c => {
-                        const cellText = (regex && regex !== 'INVALID')
-                            ? escapeHtml(c).replace(regex, m => `<mark class="search-hl">${m}</mark>`)
-                            : escapeHtml(c);
-                        tableHtml += isHead
-                            ? `<th class="px-4 py-3 whitespace-nowrap">${cellText}</th>`
-                            : `<td class="px-4 py-2.5 whitespace-nowrap">${cellText}</td>`;
-                    });
-                    tableHtml += `</tr>`;
-                });
-                tableHtml += `</table></div>`;
-                viewerContent.innerHTML = tableHtml;
-            }
-            // 3. عرض JSON منسق أو نص بأرقام الأسطر
-            else {
-                let textToDisplay = file.rawText || file.segments.map(s => s.text).join('\n');
-                if (file.ext === 'json') {
-                    try { textToDisplay = JSON.stringify(JSON.parse(textToDisplay), null, 2); } catch (e) {}
-                }
-                const lines = textToDisplay.split(/\r?\n/);
-                const isCode = file.category === 'code';
-                const linesHtml = lines.map((line, i) => {
-                    const highlighted = (regex && regex !== 'INVALID')
-                        ? escapeHtml(line).replace(regex, m => `<mark class="search-hl">${m}</mark>`)
-                        : escapeHtml(line);
-                    return `<div class="flex gap-3 hover:bg-slate-100/70 dark:hover:bg-slate-900/70 px-2 py-0.5 rounded">
-                        <span class="w-8 shrink-0 text-left text-slate-400 dark:text-slate-600 select-none font-mono text-xs">${i + 1}</span>
-                        <span class="flex-1 whitespace-pre-wrap break-words ${isCode ? 'font-mono text-xs sm:text-sm' : 'text-sm'} text-slate-800 dark:text-slate-200" dir="${isCode ? 'ltr' : 'auto'}">${highlighted || ' '}</span>
-                    </div>`;
-                }).join('');
-                viewerContent.innerHTML = `<div class="bg-slate-50 dark:bg-slate-900/60 rounded-2xl p-3 border border-slate-200 dark:border-slate-800">${linesHtml}</div>`;
-            }
-
-            viewerHighlights = Array.from(viewerContent.querySelectorAll('mark.search-hl'));
-            activeHlIndex = -1;
-
-            if (viewerHighlights.length > 0) {
-                viewerNavBar.classList.remove('hidden');
-                viewerNavBar.classList.add('flex');
-                jumpToMatch(0);
-            } else {
-                viewerNavBar.classList.add('hidden');
-                viewerNavBar.classList.remove('flex');
-            }
-
-            viewerModal.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-        }
-
-        function jumpToMatch(index) {
-            if (!viewerHighlights.length) return;
-            if (activeHlIndex >= 0 && viewerHighlights[activeHlIndex]) viewerHighlights[activeHlIndex].classList.remove('active-hl');
-            activeHlIndex = (index + viewerHighlights.length) % viewerHighlights.length;
-            const el = viewerHighlights[activeHlIndex];
-            el.classList.add('active-hl');
-            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            viewerMatchCounter.textContent = `النتيجة ${activeHlIndex + 1} من ${viewerHighlights.length}`;
-        }
-
-        nextMatchBtn.addEventListener('click', () => jumpToMatch(activeHlIndex + 1));
-        prevMatchBtn.addEventListener('click', () => jumpToMatch(activeHlIndex - 1));
-
-        function closeViewer() {
-            viewerModal.classList.add('hidden');
-            document.body.style.overflow = '';
-            activeViewerFile = null;
-        }
-        closeViewerBtn.addEventListener('click', closeViewer);
-        viewerBackdrop.addEventListener('click', closeViewer);
-
-        viewerCopyBtn.addEventListener('click', () => {
-            if (!activeViewerFile) return;
-            const fullText = activeViewerFile.rawText || activeViewerFile.segments.map(s => s.text).join('\n');
-            const ta = document.createElement('textarea');
-            ta.value = fullText;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-            showToast('تم نسخ محتوى الملف!');
-        });
-
-        viewerDownloadBtn.addEventListener('click', () => {
-            if (!activeViewerFile) return;
-            if (!activeViewerFile.url) activeViewerFile.url = URL.createObjectURL(activeViewerFile.fileObj);
-            const a = document.createElement('a');
-            a.href = activeViewerFile.url;
-            a.download = activeViewerFile.name;
-            a.click();
-        });
-
-        exportResultsBtn.addEventListener('click', () => {
-            if (!lastSearchResults.length) { showToast('لا توجد نتائج لتصديرها'); return; }
-            let report = `تقرير نتائج البحث - كلمة البحث: "${searchQuery || 'الكل'}"\nالتاريخ: ${new Date().toLocaleString('ar-SA')}\n${'='.repeat(40)}\n\n`;
-            lastSearchResults.forEach(item => {
-                report += `📄 الملف: ${item.file.name} (${item.matchCount} تطابق)\n`;
-                item.snippets.forEach(sn => { report += `   [${sn.label}] ${sn.rawText}\n`; });
-                report += `\n`;
-            });
-            const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'نتائج_البحث_الذكي.txt';
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('تم تصدير تقرير النتائج!');
-        });
-
-        // --- تهيئة ذاكرة سجلات البحث عند فتح التطبيق ---
-        loadSearchHistory();
-
-        // ============================================================
-        // --- إعدادات تطبيق الويب التقدمي (PWA) وقابلية التثبيت ---
-        // ============================================================
-        let deferredInstallPrompt = null;
-        const installAppBtn = document.getElementById('installAppBtn');
-        const standaloneBadge = document.getElementById('standaloneBadge');
-        const installGuideModal = document.getElementById('installGuideModal');
-        const installGuideBackdrop = document.getElementById('installGuideBackdrop');
-        const closeInstallGuideBtn = document.getElementById('closeInstallGuideBtn');
-        const osTabBtns = document.querySelectorAll('.os-tab-btn');
-
-        // 1. توليد أيقونات PNG عالية الدقة ديناميكياً (192x192 و 512x512)
-        function generatePwaIcon(size) {
-            const canvas = document.createElement('canvas');
-            canvas.width = size;
-            canvas.height = size;
-            const ctx = canvas.getContext('2d');
-
-            // خلفية متدرجة دائرية الحواف
-            const grad = ctx.createLinearGradient(0, 0, size, size);
-            grad.addColorStop(0, '#4f46e5');
-            grad.addColorStop(1, '#7c3aed');
-            ctx.fillStyle = grad;
-
-            const r = size * 0.22;
-            ctx.beginPath();
-            ctx.moveTo(r, 0);
-            ctx.lineTo(size - r, 0);
-            ctx.quadraticCurveTo(size, 0, size, r);
-            ctx.lineTo(size, size - r);
-            ctx.quadraticCurveTo(size, size, size - r, size);
-            ctx.lineTo(r, size);
-            ctx.quadraticCurveTo(0, size, 0, size - r);
-            ctx.lineTo(0, r);
-            ctx.quadraticCurveTo(0, 0, r, 0);
-            ctx.closePath();
-            ctx.fill();
-
-            // رسم عدسة بحث بيضاء أنيقة في المنتصف
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = size * 0.085;
-            ctx.lineCap = 'round';
-            const cx = size * 0.44;
-            const cy = size * 0.44;
-            const radius = size * 0.2;
-            ctx.beginPath();
-            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.moveTo(cx + radius * 0.72, cy + radius * 0.72);
-            ctx.lineTo(size * 0.78, size * 0.78);
-            ctx.stroke();
-
-            return canvas.toDataURL('image/png');
-        }
-
-        // 2. إنشاء وربط Web App Manifest ديناميكياً عبر Blob URL
-        try {
-            const icon192 = generatePwaIcon(192);
-            const icon512 = generatePwaIcon(512);
-
-            const appleIconEl = document.getElementById('apple-touch-icon');
-            if (appleIconEl) appleIconEl.href = icon192;
-
-            const manifestData = {
-                name: 'بوشبه برايز',
-                short_name: 'بوشبه برايز',
-                description: 'تطبيق بوشبه برايز للبحث داخل الملفات المحلية وقراءتها واستعراضها مع ذاكرة سجلات البحث',
-                start_url: '.',
-                display: 'standalone',
-                orientation: 'any',
-                dir: 'rtl',
-                lang: 'ar',
-                background_color: '#0f172a',
-                theme_color: '#4f46e5',
-                icons: [
-                    { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-                    { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-                ]
-            };
-
-            const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
-            const manifestUrl = URL.createObjectURL(manifestBlob);
-            const manifestLink = document.getElementById('pwa-manifest');
-            if (manifestLink) manifestLink.href = manifestUrl;
-        } catch (err) {
-            console.warn('Manifest setup skipped:', err);
-        }
-
-        // 3. تسجيل Service Worker بشكل آمن (يدعم العمل دون إنترنت عند الاستضافة على HTTPS/localhost)
-        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-            try {
-                const swCode = `
-                    const CACHE_NAME = 'smart-file-search-v1';
-                    self.addEventListener('install', (e) => self.skipWaiting());
-                    self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-                    self.addEventListener('fetch', (e) => {
-                        e.respondWith(
-                            fetch(e.request).catch(() => caches.match(e.request))
-                        );
-                    });
-                `;
-                const swBlob = new Blob([swCode], { type: 'text/javascript' });
-                const swUrl = URL.createObjectURL(swBlob);
-                navigator.serviceWorker.register(swUrl).catch(() => {});
-            } catch (err) {
-                console.warn('Service worker registration skipped:', err);
-            }
-        }
-
-        // 4. التحقق مما إذا كان التطبيق يعمل في وضع Standalone (مثبت مسبقاً)
-        function isRunningStandalone() {
-            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        }
-
-        function updateInstallUI() {
-            if (isRunningStandalone()) {
-                standaloneBadge.classList.remove('hidden');
-                standaloneBadge.classList.add('flex');
-                installAppBtn.classList.add('hidden');
-            showToast('تم تثبيت "بوشبه برايز" بنجاح!');
-        });
-
-        window.addEventListener('appinstalled', () => {
-            deferredInstallPrompt = null;
-            updateInstallUI();
-            standaloneBadge.classList.remove('hidden');
-            standaloneBadge.classList.add('flex');
-            installAppBtn.classList.add('hidden');
-            showToast('تم تثبيت "باحث الملفات الذكي" بنجاح!');
-        });
-
-        // 6. فتح موجه التثبيت الأصلي أو نافذة دليل التثبيت
-        installAppBtn.addEventListener('click', async () => {
-            if (deferredInstallPrompt) {
-                try {
-                    deferredInstallPrompt.prompt();
-                    const { outcome } = await deferredInstallPrompt.userChoice;
-                    if (outcome === 'accepted') {
-                        showToast('جاري تثبيت التطبيق...');
-                    }
-                    deferredInstallPrompt = null;
-                } catch (err) {
-                    openInstallGuide();
-                }
-            } else {
-                openInstallGuide();
-            }
-        });
-
-        function openInstallGuide() {
-            installGuideModal.classList.remove('hidden');
-            installGuideModal.classList.add('flex');
-        }
-        function closeInstallGuide() {
-            installGuideModal.classList.add('hidden');
-            installGuideModal.classList.remove('flex');
-        }
-        closeInstallGuideBtn.addEventListener('click', closeInstallGuide);
-        installGuideBackdrop.addEventListener('click', closeInstallGuide);
-
-        // تبديل تبويبات الأنظمة داخل دليل التثبيت
-        osTabBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const target = btn.dataset.os;
-                osTabBtns.forEach(b => {
-                    const active = b === btn;
-                    b.className = active
-                        ? 'os-tab-btn py-2 rounded-xl bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition-all'
-                        : 'os-tab-btn py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
-                });
-                document.getElementById('osStepsAndroid').classList.toggle('hidden', target !== 'android');
-                document.getElementById('osStepsIos').classList.toggle('hidden', target !== 'ios');
-                document.getElementById('osStepsDesktop').classList.toggle('hidden', target !== 'desktop');
-            });
-        });
-    </script>
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
 </body>
 </html>
